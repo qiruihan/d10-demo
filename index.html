@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D10 · 课程指南问答演示</title>
+<meta name="description" content="在浏览器检索 NLP 课程指南的公开摘要，并查看五组 Agentic RAG 实验汇总。">
+<style>:root {
+  color-scheme: light;
+  --ink: #1e2931;
+  --muted: #51616b;
+  --paper: #f4f6f7;
+  --line: #d7dfe3;
+  --accent: #16685c;
+  --soft: #e6f2ee;
+  font: 16px/1.6 "Inter", "PingFang SC", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); }
+.top, footer { padding: 16px max(20px, calc((100% - 1200px) / 2)); display: flex; gap: 14px; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); background: white; }
+.top span, footer { color: var(--muted); font-size: .85rem; }
+.brand { color: var(--accent); font-weight: 800; text-decoration: none; font-size: 1.3rem; }
+.brand span { color: var(--ink); font-size: 1rem; margin-left: 7px; }
+main { max-width: 1240px; margin: 0 auto; padding: 28px 20px 40px; display: grid; gap: 22px; }
+.hero, .results { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 22px; }
+.hero > div:first-child { padding: 12px 2px; align-self: center; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(32px,5vw,58px); letter-spacing: -.07em; line-height: 1.15; margin: 8px 0 16px; }
+h2 { font-size: 1.25rem; line-height: 1.4; }
+h3 { font-size: 1.12rem; margin-block: 13px; }
+.intro { max-width: 465px; color: var(--muted); }
+.eyebrow { color: var(--accent); font-weight: 700; font-size: .85rem; }
+.panel { padding: clamp(14px,3vw,25px); border: 1px solid var(--line); background: white; border-radius: 17px; }
+.stats { display: flex; flex-wrap: wrap; gap: 14px 26px; margin-top: 22px; }
+.stat { color: var(--muted); font-size: .85rem; }
+.stat strong { display: block; font: 700 1.5rem/1.15 system-ui; color: var(--ink); }
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+label, .muted, .replay-label { font-size: .85rem; color: var(--muted); }
+button, select { font: inherit; font-size: .9rem; max-width: 100%; color: var(--ink); padding: 6px 9px; background: white; border: 1px solid var(--line); border-radius: 8px; }
+button, select, summary { cursor: pointer; }
+button:hover { background: var(--soft); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.chart { display: grid; gap: 7px; }
+.bar-row { display: grid; align-items: center; grid-template-columns: 31px 1fr 69px; gap: 8px; font-variant-numeric: tabular-nums; font-size: .9rem; }
+.bar-row strong { text-align: right; }
+.bar { background: #edf0f2; border-radius: 5px; height: 15px; overflow: hidden; }
+.bar span { display: block; height: 100%; background: #597783; border-radius: 5px; }
+.bar-row.highlight .bar span { background: var(--accent); }
+.scenarios { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+.scenarios button[aria-pressed=true] { background: var(--soft); color: #085045; border-color: #7ba59a; }
+.controls { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px; align-items: center; }
+.controls select { width: 100%; }
+.results { margin-top: 14px; }
+.results > section { min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.case { display: grid; gap: 9px; margin-top: 12px; }
+.case-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.status { font-weight: 700; font-size: .8rem; padding: 2px 7px; background: #faeae2; color: #84402c; border-radius: 6px; }
+.status.pass { background: var(--soft); color: #085045; }
+.answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+details { padding: 8px 10px; background: #f2f5f6; border-radius: 8px; overflow-wrap: anywhere; }
+details > p, details > ul { margin-top: 7px; }
+summary { font-weight: 600; font-size: .87rem; }
+details details { background: white; margin-top: 6px; }
+.claims, .checks { margin: 0; padding-left: 21px; }
+.pipeline { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; color: var(--accent); }
+.pipeline li { padding: 6px 9px; background: var(--soft); border-radius: 6px; font-size: .85rem; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: .88rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px; border-bottom: 1px solid var(--line); }
+.panel > .muted { margin-top: 11px; }
+footer { border-bottom: 0; border-top: 1px solid var(--line); justify-content: space-between; flex-wrap: wrap; }
+a { color: var(--accent); }
+.sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+@media (max-width: 760px) { .hero, .results { grid-template-columns: minmax(0,1fr); } }
+
+[hidden] { display: none !important; }
+.live-form { display: grid; gap: 8px; }
+.live-form textarea { padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; font: inherit; color: var(--ink); }
+.live-options { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+#live-submit { margin-left: auto; background: var(--accent); border-color: var(--accent); color: white; font-weight: 700; }
+#live-submit:disabled { opacity: .6; cursor: wait; }
+.live-result:not(:empty) { margin-top: 12px; display: grid; gap: 7px; }
+.error { color: #84402c; }
+
+.live-options .scenarios { margin: 0; }
+.live-result details p { margin-bottom: 6px; }
+.live-result a { font-size: .9rem; }
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="#main">D10 <span>Agentic RAG</span></a><span>CSC5051 · NLP Final Project</span></header>
+<main id="main">
+<section class="hero">
+  <div><p class="eyebrow">课程指南问答演示</p><h1>答案到哪里找证据？</h1><p class="intro">输入一个课程问题，在浏览器里检索公开指南摘要。再看看团队在正式实验里如何比较五种 RAG 配置。</p></div>
+  <div class="panel"><div class="section-head"><h2>正式实验对照</h2><label>指标 <select id="metric"><option value="regression_pass_rate">自动回归通过率</option><option value="groundedness_proxy">证据支撑度（代理）</option><option value="citation_correctness_proxy">引用正确性（代理）</option><option value="latency_median_ms">端到端延迟中位数</option></select></label></div><div id="chart" class="chart" aria-live="polite"></div></div>
+</section>
+<section class="panel" aria-labelledby="lookup-title">
+  <div class="section-head"><h2 id="lookup-title">现场查询</h2><span class="replay-label">浏览器内检索</span></div>
+  <form class="live-form" id="query-form">
+    <label for="query">用中文或英文提问</label>
+    <textarea id="query" rows="2" maxlength="500" placeholder="例如：最终报告什么时候提交？" required></textarea>
+    <div class="live-options"><div class="scenarios" id="examples"></div><button type="submit" id="live-submit">检索证据</button></div>
+  </form>
+  <div class="live-result" id="result" aria-live="polite"></div>
+  <p class="muted">此处查询使用少量课程指南摘要与关键词匹配。每条结果可打开课程原文。</p>
+</section>
+<section class="panel" aria-labelledby="table-title">
+  <h2 id="table-title">完整对照表</h2>
+  <p class="muted">同一份冻结语料 · 40 道留出题 · 200 条历史模型回答</p>
+  <div class="table-scroll"><table><thead><tr><th scope="col">配置</th><th scope="col">自动回归通过</th><th scope="col">证据支撑度（代理）</th><th scope="col">引用正确性（代理）</th><th scope="col">中位 / P95 延迟</th></tr></thead><tbody id="table"></tbody></table></div>
+  <p class="muted">五组调用预算有差异。通过率来自自动规则评分，引用和支撑度均为代理指标。</p>
+</section>
+</main>
+<footer><a href="https://nlp-course-cuhksz.github.io/final-project.html">课程项目指南</a><span>公开演示 · 无需 API Key</span></footer>
+<script id="metrics" type="application/json">{"v0":{"regression_pass_rate":0.475,"groundedness_proxy":0.9210526315789473,"citation_correctness_proxy":0.5625,"latency_median_ms":2343.0325,"latency_p95_ms":3382.279,"passed_count":19},"v1":{"regression_pass_rate":0.5,"groundedness_proxy":0.9428571428571428,"citation_correctness_proxy":0.5306122448979592,"latency_median_ms":2418.975,"latency_p95_ms":4834.625,"passed_count":20},"v2":{"regression_pass_rate":0.55,"groundedness_proxy":0.9459459459459459,"citation_correctness_proxy":0.5625,"latency_median_ms":2034.729,"latency_p95_ms":4761.84,"passed_count":22},"v3":{"regression_pass_rate":0.475,"groundedness_proxy":0.9459459459459459,"citation_correctness_proxy":0.5094339622641509,"latency_median_ms":3799.4125,"latency_p95_ms":7846.641,"passed_count":19},"v4":{"regression_pass_rate":0.475,"groundedness_proxy":0.9714285714285714,"citation_correctness_proxy":0.52,"latency_median_ms":5211.3085,"latency_p95_ms":9511.221,"passed_count":19}}</script>
+<script>
+"use strict";
+
+const guide = "https://nlp-course-cuhksz.github.io/final-project.html";
+const passages = [
+  {title:"海报提交与现场展示", anchor:"#schedule",
+   text:"海报在 2026 年 12 月 17 日 17:00 前提交，展示安排在 12 月 18 日。",
+   english:"The poster is due December 17 at 17:00. Poster sessions take place on December 18.",
+   tags:"海报截止日期提交现场展示 poster submission deadline presentation date"},
+  {title:"最终报告提交", anchor:"#schedule",
+   text:"最终报告在 2026 年 12 月 25 日 23:59 前提交。",
+   english:"The final report is due December 25 at 23:59.",
+   tags:"论文研究报告截止日期提交时间 final report paper submission due deadline"},
+  {title:"现场展示怎么讲", anchor:"",
+   text:"开场交代研究问题和对照结果，再介绍架构。可以准备现场演示或录像，并展示一个失败案例。",
+   english:"Start with the research question and comparison. Bring a live demo or replay and show a failure case.",
+   tags:"展示开场准备现场演示失败案例 presentation start comparison figure demo"},
+  {title:"D10 实验设计", anchor:"#trackD",
+   text:"在基础 RAG 上依次加入查询规划、多路检索、草稿审阅和引用修复。用固定语料和标注题集对比各组，记录回归通过率、引用、证据支撑和延迟。",
+   english:"D10 compares a baseline with query planning, multiple retrievers, draft review, and citation repair on a fixed regression suite.",
+   tags:"要求组件任务实验模型评测 query planner retriever ensemble draft critic citation repair latency ablation"},
+  {title:"项目交付材料", anchor:"",
+   text:"期末项目交付包括海报、研究报告和可复现的代码材料。",
+   english:"Project deliverables include a poster, a research report, and reproducibility materials.",
+   tags:"项目交付提交需要哪些材料代码仓库 deliverables requirements repository code reproduce"}
+];
+const examples = ["最终报告什么时候提交？", "海报截止日期是哪天？", "D10 要实现哪些模块？"];
+const metrics = JSON.parse(document.getElementById("metrics").textContent);
+const versions = ["v0", "v1", "v2", "v3", "v4"];
+const labels = ["基础 BM25", "+ 查询规划", "+ 多路检索融合", "+ 草稿审阅", "+ 引用修复"];
+const get = id => document.getElementById(id);
+const percent = number => (100 * number).toFixed(1) + "%";
+const seconds = ms => (ms / 1000).toFixed(2) + " s";
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function tokens(text) {
+  const terms = text.toLowerCase().match(/[a-z0-9]+|[\u3400-\u9fff]+/g) || [];
+  const stop = new Set(["the", "a", "is", "are", "it", "when", "what", "where", "how", "of", "to", "for", "and",
+    "吗", "请问", "这个", "什么", "的话", "是什", "么时", "候提", "哪天"]);
+  return terms.flatMap(term => /^[a-z0-9]+$/.test(term) || term.length === 1 ? [term] :
+    Array.from({length:term.length-1}, (_, i) => term.slice(i,i+2))).filter(term => !stop.has(term));
+}
+
+const index = passages.map(p => new Set(tokens([p.title, p.text, p.english, p.tags].join(" "))));
+function search(query) {
+  const keywords = new Set(tokens(query));
+  return passages.map((p, i) => {
+    const score = [...keywords].filter(term => index[i].has(term)).reduce((sum,term) =>
+      sum + Math.log(1 + passages.length / index.filter(doc => doc.has(term)).length), 0);
+    return {p, score};
+  }).filter(item => item.score > 0).sort((a,b) => b.score-a.score).slice(0, 3);
+}
+
+function query() {
+  const input = get("query").value.trim();
+  const target = get("result");
+  const matches = search(input);
+  const english = !/[\u3400-\u9fff]/.test(input);
+  if (!matches.length) {
+    target.replaceChildren(el("p", "公开摘要里没有匹配的证据。试试「海报截止日期」「最终报告」或「D10 模块」。"));
+    return;
+  }
+  target.replaceChildren(...matches.map(({p}, i) => {
+    const card = el("details");
+    card.open = i === 0;
+    const link = el("a", "查看课程原文");
+    link.href = guide + p.anchor;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    card.append(el("summary", p.title), el("p", english ? p.english : p.text), link);
+    return card;
+  }));
+}
+
+function chart() {
+  const key = get("metric").value;
+  const time = key === "latency_median_ms";
+  const values = versions.map(version => metrics[version][key]);
+  const best = (time ? Math.min : Math.max)(...values);
+  const domain = time ? Math.ceil(Math.max(...values) / 1000) * 1000 : 1;
+  get("chart").replaceChildren(...values.map((value, i) => {
+    const row = el("div", undefined, "bar-row" + (value === best ? " highlight" : ""));
+    const bar = el("div", undefined, "bar");
+    const fill = el("span");
+    fill.style.width = 100 * value / domain + "%";
+    bar.append(fill);
+    row.append(el("span", versions[i].toUpperCase()), bar, el("strong", (time ? seconds : percent)(value)));
+    return row;
+  }));
+}
+
+get("query-form").addEventListener("submit", event => {event.preventDefault(); query();});
+get("metric").addEventListener("change", chart);
+for (const question of examples) {
+  const button = el("button", question);
+  button.type = "button";
+  button.addEventListener("click", () => {get("query").value = question; query();});
+  get("examples").append(button);
+}
+for (const [i, version] of versions.entries()) {
+  const record = metrics[version];
+  const row = el("tr");
+  const title = el("th", version.toUpperCase() + " · " + labels[i]);
+  title.scope = "row";
+  row.append(title, ...[
+    record.passed_count + "/40 · " + percent(record.regression_pass_rate),
+    percent(record.groundedness_proxy), percent(record.citation_correctness_proxy),
+    seconds(record.latency_median_ms) + " / " + seconds(record.latency_p95_ms),
+  ].map(value => el("td", value)));
+  get("table").append(row);
+}
+chart();
+</script>
+</body>
+</html>
