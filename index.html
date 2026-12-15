@@ -136,9 +136,24 @@ function plan(text,mode) {
   }
   return parts.length<2?[global]:[...parts.slice(0,5),{text,weight:0.5}];
 }
+// The course home page is outside the frozen final-project corpus.
+function gradingLookup(text) {
+  const homework = /作业|習題|作業|homework|coursework|assignments?/.test(text);
+  const weight = /占|佔|比重|比例|成绩|分值|几分|多少分|权重|百分|评分|percent|weight|grade|grading|worth|how much|marks|points|count toward/.test(text);
+  if (!homework || !weight || /迟交|扣分|late|penalty|延期/.test(text)) return null;
+  const english = !/[一-鿿]/.test(text);
+  return {
+    title: english ? 'Assignments account for 40% of the course grade.' : '三次作业合计占课程总成绩的 40%。',
+    detail: 'Assignment 1 · 10%　 /　 Assignment 2 · 15%　 /　 Assignment 3 · 15%',
+    source: english ? 'Course homepage · Grading Policy (outside the frozen corpus)' : '补充来源 · 课程主页 Grading Policy（不计入 367 段冻结语料）'
+  };
+}
+
 function search(input,mode) {
   const text=normalize(input);
   const queries=plan(text,mode);
+  const supplement=gradingLookup(text);
+  if(supplement) return {queries,results:[],supplement};
   const scores=new Map(), origins=new Map();
   for(const [index,q] of queries.entries()) {
     const expanded=[q.text,...translations(q.text)].join(' ');
@@ -180,7 +195,17 @@ function runSearch(){
   const target=get('results');
   target.replaceChildren();
   if(!input)return;
-  const {queries,results}=search(input,mode);
+  const {queries,results,supplement}=search(input,mode);
+  if(supplement){
+    const panel=element('section','');
+    const link=element('a',supplement.source);
+    link.href='https://nlp-course-cuhksz.github.io/';
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    panel.append(element('h2',supplement.title),element('p',supplement.detail),link);
+    target.append(panel);
+    return;
+  }
   target.append(element('h2',mode.toUpperCase()+' · '+results.length+' 条检索结果'));
   if(!results.length) target.append(element('p','没有匹配段落。可以试试英文关键词或段落编号。'));
   else target.append(element('div',queries.map((q,i)=>'Q'+(i+1)+' '+q.text).join('　/　'),'meta'));
@@ -193,7 +218,7 @@ function choose(value){
   runSearch();
 }
 for(const button of get('modes').children)button.onclick=()=>choose(button.dataset.mode);
-for(const q of ['个人贡献占多少分？','海报和最终报告什么时候提交？','When is the final report due?','P360']){
+for(const q of ['这门课作业占比多少？','个人贡献占多少分？','海报和最终报告什么时候提交？','When is the final report due?','P360']){
   const b=element('button',q);
   b.type='button';
   b.onclick=()=>{get('query').value=q;runSearch()};
